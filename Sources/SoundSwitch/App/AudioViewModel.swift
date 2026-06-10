@@ -1,0 +1,275 @@
+import AppKit
+import Combine
+import Foundation
+import SoundSwitchCore
+
+@MainActor
+final class AudioViewModel: ObservableObject {
+    @Published private(set) var devices: [AudioDevice] = []
+    @Published private(set) var profiles: [AudioProfile] = []
+    @Published private(set) var activeAudioProcesses: [AudioProcess] = []
+    @Published var statusMessage: String?
+    @Published var statusIsWarning = false
+    @Published var profileDraftName = ""
+    @Published var profileDraftNotes = ""
+    @Published var selectedFallbackOutputID: String?
+    @Published var showSettings = false
+    @Published var editingProfileID: UUID?
+    @Published var editingProfileName = ""
+
+    private let audioDeviceService: AudioDeviceService
+    private let audioProcessService: AudioProcessService
+    private let audioSwitchingService: AudioSwitchingService
+    private let profileStore: ProfileStore
+
+    init(
+        audioDeviceService: AudioDeviceService = AudioDeviceService(),
+        audioProcessService: AudioProcessService = AudioProcessService(),
+        audioSwitchingService: AudioSwitchingService = AudioSwitchingService(),
+        profileStore: ProfileStore = ProfileStore()
+    ) {
+        self.audioDeviceService = audioDeviceService
+        self.audioProcessService = audioProcessService
+        self.audioSwitchingService = audioSwitchingService
+        self.profileStore = profileStore
+
+        loadProfiles()
+        refreshDevices()
+        startAudioMonitoring()
+    }
+
+    var outputDevices: [AudioDevice] {
+        audioDeviceService.outputDevices(from: devices)
+    }
+
+    var inputDevices: [AudioDevice] {
+        audioDeviceService.inputDevices(from: devices)
+    }
+
+    var currentOutput: AudioDevice? {
+        audioDeviceService.currentOutput(from: devices)
+    }
+
+    var currentInput: AudioDevice? {
+        audioDeviceService.currentInput(from: devices)
+    }
+
+    var blackHoleDetected: Bool {
+        BlackHoleDetector.isInstalled(in: devices)
+    }
+
+    var blackHoleStatus: String {
+        BlackHoleDetector.statusText(in: devices)
+    }
+
+    var virtualRoutingBackendDetected: Bool {
+        devices.contains { device in
+            device.deviceType == .virtual || device.deviceType == .aggregate
+        }
+    }
+
+    var movieSplitModeStatus: String {
+        if blackHoleDetected {
+            "Backend candidate detected"
+        } else if virtualRoutingBackendDetected {
+            "Virtual device detected"
+        } else {
+            "No routing backend"
+        }
+    }
+
+    var selectedFallbackOutput: AudioDevice? {
+        guard let selectedFallbackOutputID else {
+            return nil
+        }
+
+        return outputDevices.first { $0.id == selectedFallbackOutputID }
+    }
+
+    func refreshDevices() {
+        do {
+            devices = try audioDeviceService.fetchDevices()
+            activeAudioProcesses = (try? audioProcessService.fetchActiveOutputProcesses()) ?? []
+            if selectedFallbackOutputID == nil {
+                selectedFallbackOutputID = outputDevices.first(where: { !$0.isDefaultOutput && $0.isAvailable })?.id
+            }
+        } catch {
+            setWarning(error.localizedDescription)
+        }
+    }
+
+    func switchOutput(_ device: AudioDevice) {
+        do {
+            try audioSwitchingService.setDefaultOutput(device)
+            setStatus("Output switched")
+            refreshDevices()
+        } catch {
+            setWarning(error.localizedDescription)
+        }
+    }
+
+    func switchInput(_ device: AudioDevice) {
+        do {
+            try audioSwitchingService.setDefaultInput(device)
+            setStatus("Input switched")
+            refreshDevices()
+        } catch {
+            setWarning(error.localizedDescription)
+        }
+    }
+
+    func saveCurrentProfile() {
+        let trimmedName = profileDraftName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let name = trimmedName.isEmpty ? defaultProfileName() : trimmedName
+
+        guard let output = currentOutput else {
+            setWarning("No output selected")
+            return
+        }
+
+        let input = currentInput
+        let fallback = selectedFallbackOutput
+        let trimmedNotes = profileDraftNotes.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        let profile = AudioProfile(
+            name: name,
+            outputDeviceName: output.name,
+            outputDeviceUID: output.uid,
+            inputDeviceName: input?.name,
+            inputDeviceUID: input?.uid,
+            fallbackOutputDeviceName: fallback?.name,
+            fallbackOutputDeviceUID: fallback?.uid,
+            notes: trimmedNotes.isEmpty ? nil : trimmedNotes
+        )
+
+        do {
+            profiles = try profileStore.upsert(profile)
+            profileDraftName = ""
+            profileDraftNotes = ""
+            setStatus("Profile saved")
+        } catch {
+            setWarning(error.localizedDescription)
+        }
+    }
+
+    func applyProfile(_ profile: AudioProfile) {
+        let resolution = ProfileResolver.resolve(profile: profile, devices: devices)
+
+        guard let output = resolution.output else {
+            setWarning(resolution.warning ?? "Device unavailable")
+            return
+        }
+
+        do {
+            try audioSwitchingService.setDefaultOutput(output)
+            if let input = resolution.input {
+                try audioSwitchingService.setDefaultInput(input)
+            }
+            refreshDevices()
+            if let warning = resolution.warning {
+                setWarning(warning)
+            } else {
+                setStatus("\(profile.name) applied")
+            }
+        } catch {
+            setWarning(error.localizedDescription)
+        }
+    }
+
+    func beginRename(_ profile: AudioProfile) {
+        editingProfileID = profile.id
+        editingProfileName = profile.name
+    }
+
+    func commitRename(_ profile: AudioProfile) {
+        let trimmedName = editingProfileName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedName.isEmpty else {
+            editingProfileID = nil
+            editingProfileName = ""
+            return
+        }
+
+        var updated = profile
+        updated.name = trimmedName
+
+        do {
+            profiles = try profileStore.upsert(updated)
+            editingProfileID = nil
+            editingProfileName = ""
+            setStatus("Profile renamed")
+        } catch {
+            setWarning(error.localizedDescription)
+        }
+    }
+
+    func deleteProfile(_ profile: AudioProfile) {
+        do {
+            profiles = try profileStore.delete(id: profile.id)
+            setStatus("Profile deleted")
+        } catch {
+            setWarning(error.localizedDescription)
+        }
+    }
+
+    func resetProfiles() {
+        do {
+            try profileStore.reset()
+            profiles = []
+            setStatus("Profiles reset")
+        } catch {
+            setWarning(error.localizedDescription)
+        }
+    }
+
+    func quit() {
+        NSApplication.shared.terminate(nil)
+    }
+
+    func displayName(for process: AudioProcess) -> String {
+        let runningApp = NSWorkspace.shared.runningApplications.first { app in
+            app.processIdentifier == process.processID
+        }
+
+        if let name = runningApp?.localizedName, !name.isEmpty {
+            return name
+        }
+
+        if let bundleIdentifier = process.bundleIdentifier, !bundleIdentifier.isEmpty {
+            return bundleIdentifier
+        }
+
+        return "PID \(process.processID)"
+    }
+
+    private func loadProfiles() {
+        do {
+            profiles = try profileStore.loadProfiles()
+        } catch {
+            setWarning(error.localizedDescription)
+        }
+    }
+
+    private func startAudioMonitoring() {
+        audioDeviceService.startMonitoring { [weak self] in
+            Task { @MainActor in
+                self?.refreshDevices()
+            }
+        }
+    }
+
+    private func defaultProfileName() -> String {
+        let base = "Profile"
+        let number = profiles.count + 1
+        return "\(base) \(number)"
+    }
+
+    private func setStatus(_ message: String) {
+        statusMessage = message
+        statusIsWarning = false
+    }
+
+    private func setWarning(_ message: String) {
+        statusMessage = message
+        statusIsWarning = true
+    }
+}
