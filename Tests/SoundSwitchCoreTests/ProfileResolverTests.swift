@@ -1,11 +1,12 @@
 import Foundation
 import SoundSwitchCore
+import SoundSwitchTestSupport
 import XCTest
 
 final class ProfileResolverTests: XCTestCase {
     func testResolvesOutputByUIDBeforeName() {
-        let namedDevice = makeDevice(name: "External Headphones", uid: "old", isOutput: true)
-        let uidDevice = makeDevice(name: "Renamed Headphones", uid: "new", isOutput: true)
+        let namedDevice = DeviceFixture.make(name: "External Headphones", uid: "old", isOutput: true)
+        let uidDevice = DeviceFixture.make(name: "Renamed Headphones", uid: "new", isOutput: true)
         let profile = AudioProfile(
             name: "Work",
             outputDeviceName: "External Headphones",
@@ -20,7 +21,7 @@ final class ProfileResolverTests: XCTestCase {
     }
 
     func testAppliesFallbackWhenPrimaryOutputIsMissing() {
-        let fallback = makeDevice(name: "External Headphones", uid: "fallback", isOutput: true)
+        let fallback = DeviceFixture.make(name: "External Headphones", uid: "fallback", isOutput: true)
         let profile = AudioProfile(
             name: "Movie",
             outputDeviceName: "Ishita's TV",
@@ -37,7 +38,7 @@ final class ProfileResolverTests: XCTestCase {
     }
 
     func testWarnsWhenProfileInputIsUnavailable() {
-        let output = makeDevice(name: "MacBook Speakers", uid: "spk", isOutput: true)
+        let output = DeviceFixture.make(name: "MacBook Speakers", uid: "spk", isOutput: true)
         let profile = AudioProfile(
             name: "Call",
             outputDeviceName: "MacBook Speakers",
@@ -54,29 +55,12 @@ final class ProfileResolverTests: XCTestCase {
     }
 
     func testUnavailableDevicesAreNotSelected() {
-        let missing = makeDevice(name: "Ishita's TV", uid: "tv", isOutput: true, isAvailable: false)
+        let missing = DeviceFixture.make(name: "Ishita's TV", uid: "tv", isOutput: true, isAvailable: false)
         let profile = AudioProfile(name: "Movie", outputDeviceName: "Ishita's TV", outputDeviceUID: "tv")
 
         let resolution = ProfileResolver.resolve(profile: profile, devices: [missing])
 
         XCTAssertNil(resolution.output)
         XCTAssertEqual(resolution.warning, "Device unavailable")
-    }
-
-    private func makeDevice(
-        name: String,
-        uid: String,
-        isInput: Bool = false,
-        isOutput: Bool = false,
-        isAvailable: Bool = true
-    ) -> AudioDevice {
-        AudioDevice(
-            name: name,
-            uid: uid,
-            isInput: isInput,
-            isOutput: isOutput,
-            deviceType: .unknown,
-            isAvailable: isAvailable
-        )
     }
 }

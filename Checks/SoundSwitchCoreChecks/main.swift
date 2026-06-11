@@ -1,6 +1,7 @@
 import CoreAudio
 import Foundation
 import SoundSwitchCore
+import SoundSwitchTestSupport
 
 enum CheckFailure: Error, CustomStringConvertible {
     case failed(String)
@@ -17,24 +18,6 @@ func check(_ condition: @autoclosure () -> Bool, _ message: String) throws {
     guard condition() else {
         throw CheckFailure.failed(message)
     }
-}
-
-func makeDevice(
-    name: String,
-    uid: String,
-    isInput: Bool = false,
-    isOutput: Bool = false,
-    isAvailable: Bool = true,
-    type: DeviceType = .unknown
-) -> AudioDevice {
-    AudioDevice(
-        name: name,
-        uid: uid,
-        isInput: isInput,
-        isOutput: isOutput,
-        deviceType: type,
-        isAvailable: isAvailable
-    )
 }
 
 func runChecks() throws {
@@ -58,29 +41,29 @@ func runChecks() throws {
     )
 
     let blackHoleDevices = [
-        makeDevice(name: "MacBook Speakers", uid: "built-in", isOutput: true, type: .builtIn),
-        makeDevice(name: "BlackHole 2ch", uid: "blackhole-2ch", isInput: true, isOutput: true, type: .virtual),
+        DeviceFixture.make(name: "MacBook Speakers", uid: "built-in", isOutput: true, type: .builtIn),
+        DeviceFixture.make(name: "BlackHole 2ch", uid: "blackhole-2ch", isInput: true, isOutput: true, type: .virtual),
     ]
     try check(BlackHoleDetector.isInstalled(in: blackHoleDevices), "BlackHole should be detected")
 
     for variant in ["BlackHole 2ch", "BlackHole 16ch", "BlackHole 64ch"] {
-        let device = makeDevice(name: variant, uid: variant, isOutput: true, type: .virtual)
+        let device = DeviceFixture.make(name: variant, uid: variant, isOutput: true, type: .virtual)
         try check(BlackHoleDetector.isBlackHole(device), "\(variant) should be detected as BlackHole")
     }
     try check(
-        !BlackHoleDetector.isBlackHole(makeDevice(name: "MacBook Speakers", uid: "built-in", isOutput: true)),
+        !BlackHoleDetector.isBlackHole(DeviceFixture.make(name: "MacBook Speakers", uid: "built-in", isOutput: true)),
         "Non-BlackHole device should not be detected"
     )
 
-    let namedDevice = makeDevice(name: "External Headphones", uid: "old", isOutput: true)
-    let uidDevice = makeDevice(name: "Renamed Headphones", uid: "new", isOutput: true)
+    let namedDevice = DeviceFixture.make(name: "External Headphones", uid: "old", isOutput: true)
+    let uidDevice = DeviceFixture.make(name: "Renamed Headphones", uid: "new", isOutput: true)
     let uidProfile = AudioProfile(name: "Work", outputDeviceName: "External Headphones", outputDeviceUID: "new")
     try check(
         ProfileResolver.resolve(profile: uidProfile, devices: [namedDevice, uidDevice]).output == uidDevice,
         "Profiles should resolve output by UID before name"
     )
 
-    let fallback = makeDevice(name: "External Headphones", uid: "fallback", isOutput: true)
+    let fallback = DeviceFixture.make(name: "External Headphones", uid: "fallback", isOutput: true)
     let fallbackProfile = AudioProfile(
         name: "Movie",
         outputDeviceName: "Ishita's TV",
@@ -92,7 +75,7 @@ func runChecks() throws {
     try check(resolution.output == fallback, "Missing profile output should use fallback")
     try check(resolution.fallbackApplied, "Fallback flag should be set")
 
-    let speakers = makeDevice(name: "MacBook Speakers", uid: "spk", isOutput: true)
+    let speakers = DeviceFixture.make(name: "MacBook Speakers", uid: "spk", isOutput: true)
     let missingInputProfile = AudioProfile(
         name: "Call",
         outputDeviceName: "MacBook Speakers",

@@ -25,18 +25,26 @@ let package = Package(
         .target(
             name: "SoundSwitchCore"
         ),
+        .target(
+            name: "SoundSwitchTestSupport",
+            dependencies: ["SoundSwitchCore"]
+        ),
         .executableTarget(
             name: "SoundSwitch",
             dependencies: ["SoundSwitchCore"]
         ),
         .executableTarget(
             name: "SoundSwitchCoreChecks",
-            dependencies: ["SoundSwitchCore"],
+            dependencies: ["SoundSwitchCore", "SoundSwitchTestSupport"],
             path: "Checks/SoundSwitchCoreChecks"
         ),
         .testTarget(
             name: "SoundSwitchCoreTests",
-            dependencies: ["SoundSwitchCore"]
+            dependencies: ["SoundSwitchCore", "SoundSwitchTestSupport"]
+        ),
+        .testTarget(
+            name: "SoundSwitchTests",
+            dependencies: ["SoundSwitch"]
         )
     ],
     swiftLanguageModes: [.v6]

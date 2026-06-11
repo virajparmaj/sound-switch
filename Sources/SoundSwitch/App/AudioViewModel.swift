@@ -22,24 +22,26 @@ final class AudioViewModel: ObservableObject {
     @Published var showResetConfirmation = false
 
     private var statusDismissalTask: Task<Void, Never>?
-    private static let statusDismissalDelay: Duration = .seconds(3)
+    private let statusDismissalDelay: Duration
 
-    private let audioDeviceService: AudioDeviceService
-    private let audioProcessService: AudioProcessService
-    private let audioSwitchingService: AudioSwitchingService
+    private let audioDeviceService: any AudioDeviceProviding
+    private let audioProcessService: any AudioProcessProviding
+    private let audioSwitchingService: any AudioSwitching
     private let profileStore: ProfileStore
     private let refreshDebouncer = Debouncer(interval: .milliseconds(200))
 
     init(
-        audioDeviceService: AudioDeviceService = AudioDeviceService(),
-        audioProcessService: AudioProcessService = AudioProcessService(),
-        audioSwitchingService: AudioSwitchingService = AudioSwitchingService(),
-        profileStore: ProfileStore = ProfileStore()
+        audioDeviceService: any AudioDeviceProviding = AudioDeviceService(),
+        audioProcessService: any AudioProcessProviding = AudioProcessService(),
+        audioSwitchingService: any AudioSwitching = AudioSwitchingService(),
+        profileStore: ProfileStore = ProfileStore(),
+        statusDismissalDelay: Duration = .seconds(3)
     ) {
         self.audioDeviceService = audioDeviceService
         self.audioProcessService = audioProcessService
         self.audioSwitchingService = audioSwitchingService
         self.profileStore = profileStore
+        self.statusDismissalDelay = statusDismissalDelay
 
         launchAtLogin = SMAppService.mainApp.status == .enabled
         loadProfiles()
@@ -48,19 +50,19 @@ final class AudioViewModel: ObservableObject {
     }
 
     var outputDevices: [AudioDevice] {
-        audioDeviceService.outputDevices(from: devices)
+        devices.filter(\.isOutput)
     }
 
     var inputDevices: [AudioDevice] {
-        audioDeviceService.inputDevices(from: devices)
+        devices.filter(\.isInput)
     }
 
     var currentOutput: AudioDevice? {
-        audioDeviceService.currentOutput(from: devices)
+        devices.first(where: \.isDefaultOutput)
     }
 
     var currentInput: AudioDevice? {
-        audioDeviceService.currentInput(from: devices)
+        devices.first(where: \.isDefaultInput)
     }
 
     var blackHoleDetected: Bool {
@@ -317,8 +319,9 @@ final class AudioViewModel: ObservableObject {
 
     private func scheduleStatusDismissal() {
         statusDismissalTask?.cancel()
+        let delay = statusDismissalDelay
         statusDismissalTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: AudioViewModel.statusDismissalDelay)
+            try? await Task.sleep(for: delay)
             guard !Task.isCancelled else {
                 return
             }

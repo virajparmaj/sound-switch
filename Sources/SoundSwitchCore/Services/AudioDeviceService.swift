@@ -5,7 +5,7 @@ import Foundation
 
 // `@unchecked Sendable` is justified: the only mutable state (`listenerBlocks`)
 // is guarded by `listenerLock`, and all CoreAudio handles are value types.
-public final class AudioDeviceService: @unchecked Sendable {
+public final class AudioDeviceService: AudioDeviceProviding, @unchecked Sendable {
     private let knownDeviceStore: KnownDeviceStore
     private let systemObject = AudioObjectID(kAudioObjectSystemObject)
     private let callbackQueue = DispatchQueue(label: "SoundSwitch.CoreAudio.Callbacks")
@@ -42,22 +42,6 @@ public final class AudioDeviceService: @unchecked Sendable {
                 }
                 return first.name.localizedCaseInsensitiveCompare(second.name) == .orderedAscending
             }
-    }
-
-    public func outputDevices(from devices: [AudioDevice]) -> [AudioDevice] {
-        devices.filter(\.isOutput)
-    }
-
-    public func inputDevices(from devices: [AudioDevice]) -> [AudioDevice] {
-        devices.filter(\.isInput)
-    }
-
-    public func currentOutput(from devices: [AudioDevice]) -> AudioDevice? {
-        devices.first(where: \.isDefaultOutput)
-    }
-
-    public func currentInput(from devices: [AudioDevice]) -> AudioDevice? {
-        devices.first(where: \.isDefaultInput)
     }
 
     /// Sets the main output volume (0...1) for a device, if it exposes a
