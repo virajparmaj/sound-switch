@@ -10,7 +10,20 @@ final class BlackHoleDetectorTests: XCTestCase {
         ]
 
         XCTAssertTrue(BlackHoleDetector.isInstalled(in: devices))
-        XCTAssertEqual(BlackHoleDetector.statusText(in: devices), "BlackHole 2ch detected")
+        XCTAssertEqual(BlackHoleDetector.statusText(in: devices), "BlackHole detected")
+    }
+
+    func testDetectsAnyBlackHoleChannelVariant() {
+        for name in ["BlackHole 2ch", "BlackHole 16ch", "BlackHole 64ch"] {
+            let device = AudioDevice(
+                name: name,
+                uid: name.lowercased().replacingOccurrences(of: " ", with: "-"),
+                isInput: true,
+                isOutput: true,
+                deviceType: .virtual
+            )
+            XCTAssertTrue(BlackHoleDetector.isBlackHole(device), "\(name) should be detected as BlackHole")
+        }
     }
 
     func testReportsMissingBlackHole() {

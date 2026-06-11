@@ -36,6 +36,23 @@ final class ProfileResolverTests: XCTestCase {
         XCTAssertEqual(resolution.warning, "Fallback applied")
     }
 
+    func testWarnsWhenProfileInputIsUnavailable() {
+        let output = makeDevice(name: "MacBook Speakers", uid: "spk", isOutput: true)
+        let profile = AudioProfile(
+            name: "Call",
+            outputDeviceName: "MacBook Speakers",
+            outputDeviceUID: "spk",
+            inputDeviceName: "External Mic",
+            inputDeviceUID: "mic"
+        )
+
+        let resolution = ProfileResolver.resolve(profile: profile, devices: [output])
+
+        XCTAssertEqual(resolution.output, output)
+        XCTAssertNil(resolution.input)
+        XCTAssertEqual(resolution.warning, "Input device unavailable")
+    }
+
     func testUnavailableDevicesAreNotSelected() {
         let missing = makeDevice(name: "Ishita's TV", uid: "tv", isOutput: true, isAvailable: false)
         let profile = AudioProfile(name: "Movie", outputDeviceName: "Ishita's TV", outputDeviceUID: "tv")

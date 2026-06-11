@@ -17,43 +17,46 @@ public struct ProfileResolution: Equatable, Sendable {
 public enum ProfileResolver {
     public static func resolve(profile: AudioProfile, devices: [AudioDevice]) -> ProfileResolution {
         let available = devices.filter(\.isAvailable)
-        let output = findDevice(
-            uid: profile.outputDeviceUID,
-            name: profile.outputDeviceName,
-            devices: available.filter(\.isOutput)
-        )
+        let outputs = available.filter(\.isOutput)
+        let inputs = available.filter(\.isInput)
 
-        let input: AudioDevice?
-        if profile.inputDeviceUID != nil || profile.inputDeviceName != nil {
-            input = findDevice(
-                uid: profile.inputDeviceUID,
-                name: profile.inputDeviceName,
-                devices: available.filter(\.isInput)
+        let inputExpected = profile.inputDeviceUID != nil || profile.inputDeviceName != nil
+        let input = inputExpected
+            ? findDevice(uid: profile.inputDeviceUID, name: profile.inputDeviceName, devices: inputs)
+            : nil
+        let inputWarning = (inputExpected && input == nil) ? "Input device unavailable" : nil
+
+        if let output = findDevice(uid: profile.outputDeviceUID, name: profile.outputDeviceName, devices: outputs) {
+            return ProfileResolution(
+                output: output,
+                input: input,
+                fallbackApplied: false,
+                warning: inputWarning
             )
-        } else {
-            input = nil
         }
 
-        if let output {
-            return ProfileResolution(output: output, input: input, fallbackApplied: false, warning: nil)
-        }
-
-        let fallback = findDevice(
-            uid: profile.fallbackOutputDeviceUID,
-            name: profile.fallbackOutputDeviceName,
-            devices: available.filter(\.isOutput)
-        )
-
-        if let fallback {
-            return ProfileResolution(output: fallback, input: input, fallbackApplied: true, warning: "Fallback applied")
+        if let fallback = findDevice(uid: profile.fallbackOutputDeviceUID, name: profile.fallbackOutputDeviceName, devices: outputs) {
+            return ProfileResolution(
+                output: fallback,
+                input: input,
+                fallbackApplied: true,
+                warning: compose("Fallback applied", inputWarning)
+            )
         }
 
         return ProfileResolution(
             output: nil,
             input: input,
             fallbackApplied: false,
-            warning: "Device unavailable"
+            warning: compose("Device unavailable", inputWarning)
         )
+    }
+
+    private static func compose(_ primary: String, _ secondary: String?) -> String {
+        guard let secondary else {
+            return primary
+        }
+        return "\(primary) · \(secondary)"
     }
 
     private static func findDevice(uid: String?, name: String?, devices: [AudioDevice]) -> AudioDevice? {

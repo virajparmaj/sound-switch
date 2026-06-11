@@ -21,7 +21,7 @@ struct BlackHoleView: View {
 
                 Text(viewModel.blackHoleDetected
                     ? "Available for virtual routing and recording profiles."
-                    : "Install BlackHole 2ch to make a virtual device available for recording and routing workflows.")
+                    : "Install BlackHole to make a virtual device available for recording and routing workflows.")
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(NeonPalette.muted)
                     .fixedSize(horizontal: false, vertical: true)

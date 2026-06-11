@@ -61,6 +61,15 @@ func runChecks() throws {
     ]
     try check(BlackHoleDetector.isInstalled(in: blackHoleDevices), "BlackHole should be detected")
 
+    for variant in ["BlackHole 2ch", "BlackHole 16ch", "BlackHole 64ch"] {
+        let device = makeDevice(name: variant, uid: variant, isOutput: true, type: .virtual)
+        try check(BlackHoleDetector.isBlackHole(device), "\(variant) should be detected as BlackHole")
+    }
+    try check(
+        !BlackHoleDetector.isBlackHole(makeDevice(name: "MacBook Speakers", uid: "built-in", isOutput: true)),
+        "Non-BlackHole device should not be detected"
+    )
+
     let namedDevice = makeDevice(name: "External Headphones", uid: "old", isOutput: true)
     let uidDevice = makeDevice(name: "Renamed Headphones", uid: "new", isOutput: true)
     let uidProfile = AudioProfile(name: "Work", outputDeviceName: "External Headphones", outputDeviceUID: "new")
@@ -80,6 +89,22 @@ func runChecks() throws {
     let resolution = ProfileResolver.resolve(profile: fallbackProfile, devices: [fallback])
     try check(resolution.output == fallback, "Missing profile output should use fallback")
     try check(resolution.fallbackApplied, "Fallback flag should be set")
+
+    let speakers = makeDevice(name: "MacBook Speakers", uid: "spk", isOutput: true)
+    let missingInputProfile = AudioProfile(
+        name: "Call",
+        outputDeviceName: "MacBook Speakers",
+        outputDeviceUID: "spk",
+        inputDeviceName: "External Mic",
+        inputDeviceUID: "mic"
+    )
+    let missingInputResolution = ProfileResolver.resolve(profile: missingInputProfile, devices: [speakers])
+    try check(missingInputResolution.output == speakers, "Output should still resolve when input is missing")
+    try check(missingInputResolution.input == nil, "Missing input should resolve to nil")
+    try check(
+        missingInputResolution.warning == "Input device unavailable",
+        "Missing profile input should surface a warning"
+    )
 
     let tempDirectory = FileManager.default.temporaryDirectory
         .appendingPathComponent("SoundSwitchChecks-\(UUID().uuidString)", isDirectory: true)
