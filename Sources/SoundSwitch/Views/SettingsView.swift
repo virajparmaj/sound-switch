@@ -1,47 +1,42 @@
 import SoundSwitchCore
 import SwiftUI
 
+/// Full-cover settings panel over the popover: launch-at-login, BlackHole status,
+/// profiles (a power feature, no longer on the front page), version, and the
+/// local-only note.
 struct SettingsView: View {
     @ObservedObject var viewModel: AudioViewModel
 
     var body: some View {
-        NeonCard(accent: NeonPalette.purple) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    Text("Settings")
-                        .font(.system(size: 13, weight: .heavy))
-                        .foregroundStyle(NeonPalette.foreground)
+        ZStack {
+            NeonPalette.background.ignoresSafeArea()
 
-                    Spacer()
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 14) {
+                    header
 
-                    Text("v\(SoundSwitchConstants.version)")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(NeonPalette.muted)
-                }
-
-                launchAtLoginRow
-                settingRow(
-                    title: "BlackHole", value: viewModel.blackHoleDetected ? "Detected" : "Not detected",
-                    color: viewModel.blackHoleDetected ? NeonPalette.purple : NeonPalette.yellow)
-
-                HStack(spacing: 8) {
-                    NeonButton(title: "Refresh", systemImage: "arrow.clockwise", accent: NeonPalette.cyan) {
-                        viewModel.refreshDevices()
+                    NeonCard(accent: NeonPalette.purple) {
+                        VStack(alignment: .leading, spacing: 10) {
+                            launchAtLoginRow
+                            settingRow(
+                                title: "BlackHole",
+                                value: viewModel.blackHoleDetected ? "Detected" : "Not detected",
+                                color: viewModel.blackHoleDetected ? NeonPalette.purple : NeonPalette.yellow)
+                        }
                     }
 
-                    NeonButton(title: "Reset Profiles", systemImage: "trash.slash", accent: NeonPalette.yellow) {
-                        viewModel.showResetConfirmation = true
-                    }
+                    ProfilesView(viewModel: viewModel)
 
-                    Spacer()
+                    Text(
+                        "SoundSwitch is a local-only Core Audio utility. Profiles are stored in "
+                            + "Application Support as JSON. Per-app output uses the native macOS 14.2+ "
+                            + "process-tap API; input is system-level only."
+                    )
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(NeonPalette.muted)
+                    .fixedSize(horizontal: false, vertical: true)
                 }
-
-                Text(
-                    "SoundSwitch is a local-only CoreAudio utility. Profiles are stored in Application Support as JSON."
-                )
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(NeonPalette.muted)
-                .fixedSize(horizontal: false, vertical: true)
+                .padding(16)
             }
         }
         .confirmationDialog(
@@ -53,6 +48,32 @@ struct SettingsView: View {
                 viewModel.resetProfiles()
             }
             Button("Cancel", role: .cancel) {}
+        }
+    }
+
+    private var header: some View {
+        HStack(spacing: 8) {
+            Button {
+                withAnimation(.easeOut(duration: 0.18)) {
+                    viewModel.showSettings = false
+                }
+            } label: {
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(NeonPalette.cyan)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Close settings")
+
+            Text("Settings")
+                .font(.system(size: 18, weight: .heavy, design: .rounded))
+                .foregroundStyle(NeonPalette.foreground)
+
+            Spacer()
+
+            Text("v\(SoundSwitchConstants.version)")
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(NeonPalette.muted)
         }
     }
 

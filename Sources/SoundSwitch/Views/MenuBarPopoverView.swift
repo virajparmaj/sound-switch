@@ -9,81 +9,59 @@ struct MenuBarPopoverView: View {
             NeonPalette.background.ignoresSafeArea()
 
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 16) {
                     header
-                    GradientDivider()
 
                     if let statusMessage = viewModel.statusMessage {
                         statusBanner(statusMessage)
                     }
 
-                    CurrentRouteCard(viewModel: viewModel)
-
-                    DeviceListView(
-                        title: "Outputs",
-                        devices: viewModel.outputDevices,
-                        emptyMessage: "No output devices visible",
-                        action: viewModel.switchOutput
-                    )
-
-                    DeviceListView(
-                        title: "Inputs",
-                        devices: viewModel.inputDevices,
-                        emptyMessage: "No input devices visible",
-                        action: viewModel.switchInput
-                    )
-
-                    ProfilesView(viewModel: viewModel)
-                    BlackHoleView(viewModel: viewModel)
-                    ExperimentalRoutingView(viewModel: viewModel)
+                    SystemSectionView(viewModel: viewModel)
+                    AppRoutingView(viewModel: viewModel)
                     footer
-
-                    if viewModel.showSettings {
-                        SettingsView(viewModel: viewModel)
-                            .transition(.opacity.combined(with: .move(edge: .bottom)))
-                    }
                 }
                 .padding(16)
             }
+
+            if viewModel.showSettings {
+                SettingsView(viewModel: viewModel)
+                    .transition(.opacity.combined(with: .move(edge: .bottom)))
+            }
         }
-        .frame(width: 420)
-        .frame(minHeight: 620, maxHeight: 720)
+        .frame(width: 380)
+        .frame(maxHeight: 640)
         .preferredColorScheme(.dark)
         .tint(NeonPalette.cyan)
     }
 
     private var header: some View {
-        HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 8) {
-                    Text("SoundSwitch")
-                        .font(.system(size: 25, weight: .black, design: .rounded))
-                        .foregroundStyle(NeonPalette.foreground)
+        HStack(spacing: 8) {
+            Text("SoundSwitch")
+                .font(.system(size: 22, weight: .black, design: .rounded))
+                .foregroundStyle(NeonPalette.foreground)
 
-                    NeonTag(text: "Live", color: NeonPalette.green)
-                }
-
-                Text(viewModel.currentOutput?.name ?? "No output selected")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(NeonPalette.muted)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-            }
+            StatusDot(color: statusColor)
 
             Spacer()
 
-            ZStack {
-                Circle()
-                    .stroke(NeonPalette.routeGradient, lineWidth: 1.4)
-                    .frame(width: 42, height: 42)
-                    .shadow(color: NeonPalette.cyan.opacity(0.24), radius: 10)
-
-                Image(systemName: "waveform.path.ecg")
-                    .font(.system(size: 18, weight: .bold))
-                    .foregroundStyle(NeonPalette.routeGradient)
-            }
-            .accessibilityHidden(true)
+            Text(viewModel.currentOutput?.name ?? "No output")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(NeonPalette.muted)
+                .lineLimit(1)
+                .truncationMode(.middle)
         }
+    }
+
+    private var statusColor: Color {
+        if viewModel.currentOutput == nil {
+            return NeonPalette.yellow
+        }
+
+        let hasFailure = viewModel.activeRoutes.contains { route in
+            if case .failed = route.status { return true }
+            return false
+        }
+        return hasFailure ? NeonPalette.yellow : NeonPalette.green
     }
 
     private func statusBanner(_ message: String) -> some View {
@@ -114,9 +92,9 @@ struct MenuBarPopoverView: View {
                 viewModel.refreshDevices()
             }
 
-            NeonButton(title: "Settings", systemImage: "slider.horizontal.3", accent: NeonPalette.purple) {
+            NeonButton(title: "Settings", systemImage: "gearshape", accent: NeonPalette.purple) {
                 withAnimation(.easeOut(duration: 0.18)) {
-                    viewModel.showSettings.toggle()
+                    viewModel.showSettings = true
                 }
             }
 

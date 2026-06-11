@@ -31,10 +31,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func configurePopover() {
         popover.behavior = .transient
         popover.animates = true
-        popover.contentSize = NSSize(width: 420, height: 720)
-        popover.contentViewController = NSHostingController(
+        popover.contentSize = NSSize(width: 380, height: 480)
+
+        let hostingController = NSHostingController(
             rootView: MenuBarPopoverView(viewModel: viewModel)
         )
+        hostingController.sizingOptions = [.preferredContentSize]
+        popover.contentViewController = hostingController
     }
 
     @objc private func togglePopover(_ sender: AnyObject?) {
