@@ -53,7 +53,55 @@ final class FakeSwitching: AudioSwitching, @unchecked Sendable {
 final class FakeProcessProvider: AudioProcessProviding, @unchecked Sendable {
     var processes: [AudioProcess] = []
 
-    func fetchActiveOutputProcesses() throws -> [AudioProcess] {
+    func fetchAudioProcesses() throws -> [AudioProcess] {
         processes
+    }
+
+    func fetchActiveOutputProcesses() throws -> [AudioProcess] {
+        processes.filter(\.isRunningOutput)
+    }
+}
+
+@MainActor
+final class FakeRouteManager: RouteManaging {
+    private(set) var routes: [AppRoute] = []
+    var addResult: Result<AppRoute, AddRouteError>?
+    private(set) var addCalls: [(processID: Int32, displayName: String, outputID: String)] = []
+    private(set) var removedProcessIDs: [Int32] = []
+    private(set) var reconcileCalls: [(liveProcessIDs: Set<Int32>, devices: [AudioDevice])] = []
+    private(set) var stopAllCount = 0
+
+    func addRoute(
+        processID: Int32,
+        displayName: String,
+        outputID: String,
+        processes: [AudioProcess],
+        devices: [AudioDevice]
+    ) -> Result<AppRoute, AddRouteError> {
+        addCalls.append((processID, displayName, outputID))
+        let result =
+            addResult
+            ?? .success(
+                AppRoute(
+                    processID: processID, name: displayName, outputID: outputID,
+                    outputName: outputID, status: .active))
+        if case .success(let route) = result {
+            routes.append(route)
+        }
+        return result
+    }
+
+    func removeRoute(processID: Int32) {
+        removedProcessIDs.append(processID)
+        routes.removeAll { $0.processID == processID }
+    }
+
+    func reconcile(liveProcessIDs: Set<Int32>, devices: [AudioDevice]) {
+        reconcileCalls.append((liveProcessIDs, devices))
+    }
+
+    func stopAll() {
+        stopAllCount += 1
+        routes.removeAll()
     }
 }

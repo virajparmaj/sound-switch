@@ -22,7 +22,17 @@ public protocol AudioSwitching: Sendable {
     func setDefaultInput(_ device: AudioDevice) throws
 }
 
-/// Lists processes currently producing audio output. Abstracts `AudioProcessService`.
+/// Lists audio processes. Abstracts `AudioProcessService`. `fetchAudioProcesses`
+/// returns every process Core Audio knows about (used for route liveness, which
+/// must survive a paused app); `fetchActiveOutputProcesses` is the subset
+/// currently producing output (used for the "route an app" picker).
 public protocol AudioProcessProviding: Sendable {
+    func fetchAudioProcesses() throws -> [AudioProcess]
     func fetchActiveOutputProcesses() throws -> [AudioProcess]
+}
+
+public extension AudioProcessProviding {
+    func fetchActiveOutputProcesses() throws -> [AudioProcess] {
+        try fetchAudioProcesses().filter(\.isRunningOutput)
+    }
 }

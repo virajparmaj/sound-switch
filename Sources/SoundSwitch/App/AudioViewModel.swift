@@ -24,6 +24,7 @@ final class AudioViewModel: ObservableObject {
     @Published var splitModeTargetProcessID: Int32?
     @Published var splitModeOutputID: String?
     @Published private(set) var isSplitRoutingActive = false
+    @Published private(set) var activeRoutes: [AppRoute] = []
 
     private var statusDismissalTask: Task<Void, Never>?
     private let statusDismissalDelay: Duration
@@ -33,6 +34,7 @@ final class AudioViewModel: ObservableObject {
     private let audioSwitchingService: any AudioSwitching
     private let profileStore: ProfileStore
     private let processTapRouter = ProcessTapRouter()
+    private let routeManager: any RouteManaging
     private let refreshDebouncer = Debouncer(interval: .milliseconds(200))
 
     init(
@@ -40,12 +42,14 @@ final class AudioViewModel: ObservableObject {
         audioProcessService: any AudioProcessProviding = AudioProcessService(),
         audioSwitchingService: any AudioSwitching = AudioSwitchingService(),
         profileStore: ProfileStore = ProfileStore(),
+        routeManager: any RouteManaging = RouteManager(),
         statusDismissalDelay: Duration = .seconds(3)
     ) {
         self.audioDeviceService = audioDeviceService
         self.audioProcessService = audioProcessService
         self.audioSwitchingService = audioSwitchingService
         self.profileStore = profileStore
+        self.routeManager = routeManager
         self.statusDismissalDelay = statusDismissalDelay
 
         launchAtLogin = SMAppService.mainApp.status == .enabled
@@ -105,7 +109,10 @@ final class AudioViewModel: ObservableObject {
     func refreshDevices() {
         do {
             devices = try audioDeviceService.fetchDevices()
-            activeAudioProcesses = (try? audioProcessService.fetchActiveOutputProcesses()) ?? []
+            let allProcesses = (try? audioProcessService.fetchAudioProcesses()) ?? []
+            activeAudioProcesses = allProcesses.filter(\.isRunningOutput)
+            routeManager.reconcile(liveProcessIDs: Set(allProcesses.map(\.processID)), devices: devices)
+            activeRoutes = routeManager.routes
             if selectedFallbackOutputID == nil {
                 selectedFallbackOutputID = outputDevices.first(where: { !$0.isDefaultOutput && $0.isAvailable })?.id
             }
@@ -305,8 +312,48 @@ final class AudioViewModel: ObservableObject {
         setStatus("Split routing stopped")
     }
 
-    func quit() {
+    func addRoute(processID: Int32, outputID: String) {
+        let name =
+            activeAudioProcesses
+            .first { $0.processID == processID }
+            .map(displayName(for:)) ?? "PID \(processID)"
+
+        switch routeManager.addRoute(
+            processID: processID, displayName: name, outputID: outputID,
+            processes: activeAudioProcesses, devices: devices
+        ) {
+        case .success(let route):
+            activeRoutes = routeManager.routes
+            switch route.status {
+            case .active:
+                setStatus("Routing \(route.name) → \(route.outputName)")
+            case .failed(let message):
+                setWarning(message)
+            }
+        case .failure(let error):
+            setWarning(error.message)
+        }
+    }
+
+    func removeRoute(_ route: AppRoute) {
+        routeManager.removeRoute(processID: route.processID)
+        activeRoutes = routeManager.routes
+        setStatus("Stopped \(route.name)")
+    }
+
+    func icon(for processID: Int32) -> NSImage? {
+        NSWorkspace.shared.runningApplications
+            .first { $0.processIdentifier == processID }?
+            .icon
+    }
+
+    func teardownAudio() {
         processTapRouter.stop()
+        routeManager.stopAll()
+    }
+
+    func quit() {
+        teardownAudio()
         NSApplication.shared.terminate(nil)
     }
 

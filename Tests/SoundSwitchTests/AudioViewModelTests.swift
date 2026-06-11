@@ -152,7 +152,100 @@ final class AudioViewModelTests: XCTestCase {
         XCTAssertNotNil(viewModel.statusMessage)
     }
 
+    // MARK: - App routing
+
+    func testAddRouteDelegatesAndMirrorsRoutes() {
+        let routeManager = FakeRouteManager()
+        let viewModel = makeRoutingViewModel(routeManager: routeManager, processes: [Self.chrome])
+
+        viewModel.addRoute(processID: 100, outputID: "hp")
+
+        XCTAssertEqual(routeManager.addCalls.count, 1)
+        XCTAssertEqual(routeManager.addCalls.first?.processID, 100)
+        XCTAssertEqual(routeManager.addCalls.first?.outputID, "hp")
+        XCTAssertEqual(routeManager.addCalls.first?.displayName, "com.google.Chrome")
+        XCTAssertEqual(viewModel.activeRoutes.map(\.processID), [100])
+        XCTAssertEqual(viewModel.statusMessage, "Routing com.google.Chrome → hp")
+    }
+
+    func testAddRouteSurfacesPreflightFailureAsWarning() {
+        let routeManager = FakeRouteManager()
+        routeManager.addResult = .failure(.duplicate)
+        let viewModel = makeRoutingViewModel(routeManager: routeManager, processes: [Self.chrome])
+
+        viewModel.addRoute(processID: 100, outputID: "hp")
+
+        XCTAssertTrue(viewModel.statusIsWarning)
+        XCTAssertEqual(viewModel.statusMessage, AddRouteError.duplicate.message)
+        XCTAssertTrue(viewModel.activeRoutes.isEmpty)
+    }
+
+    func testAddRouteWithFailedTapStatusWarnsButKeepsRow() {
+        let routeManager = FakeRouteManager()
+        routeManager.addResult = .success(
+            AppRoute(
+                processID: 100, name: "Chrome", outputID: "hp", outputName: "Headphones",
+                status: .failed("blocked — DRM?")))
+        let viewModel = makeRoutingViewModel(routeManager: routeManager, processes: [Self.chrome])
+
+        viewModel.addRoute(processID: 100, outputID: "hp")
+
+        XCTAssertTrue(viewModel.statusIsWarning)
+        XCTAssertEqual(viewModel.statusMessage, "blocked — DRM?")
+        XCTAssertEqual(viewModel.activeRoutes.count, 1)
+    }
+
+    func testRemoveRouteDelegatesToRouteManager() {
+        let routeManager = FakeRouteManager()
+        let viewModel = makeRoutingViewModel(routeManager: routeManager, processes: [Self.chrome])
+        viewModel.addRoute(processID: 100, outputID: "hp")
+        let route = viewModel.activeRoutes[0]
+
+        viewModel.removeRoute(route)
+
+        XCTAssertEqual(routeManager.removedProcessIDs, [100])
+        XCTAssertTrue(viewModel.activeRoutes.isEmpty)
+    }
+
+    func testRefreshReconcilesRoutesWithLiveProcesses() {
+        let routeManager = FakeRouteManager()
+        let viewModel = makeRoutingViewModel(routeManager: routeManager, processes: [Self.chrome])
+
+        viewModel.refreshDevices()
+
+        XCTAssertEqual(routeManager.reconcileCalls.last?.liveProcessIDs, [100])
+    }
+
+    func testTeardownStopsAllRoutes() {
+        let routeManager = FakeRouteManager()
+        let viewModel = makeRoutingViewModel(routeManager: routeManager)
+
+        viewModel.teardownAudio()
+
+        XCTAssertEqual(routeManager.stopAllCount, 1)
+    }
+
     // MARK: - Fixtures
+
+    private static let chrome = AudioProcess(
+        audioObjectID: 100, processID: 100, bundleIdentifier: "com.google.Chrome", isRunningOutput: true)
+
+    private func makeRoutingViewModel(
+        routeManager: FakeRouteManager = FakeRouteManager(),
+        processes: [AudioProcess] = []
+    ) -> AudioViewModel {
+        let provider = FakeDeviceProvider(devices: AudioViewModelTests.defaultDevices)
+        let processProvider = FakeProcessProvider()
+        processProvider.processes = processes
+        let store = ProfileStore(profilesURL: tempDirectory.appendingPathComponent("profiles.json"))
+        return AudioViewModel(
+            audioDeviceService: provider,
+            audioProcessService: processProvider,
+            audioSwitchingService: FakeSwitching(),
+            profileStore: store,
+            routeManager: routeManager
+        )
+    }
 
     private static let speaker = AudioDevice(
         name: "MacBook Speakers", uid: "spk", audioObjectID: 1,
