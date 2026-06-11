@@ -5,7 +5,6 @@ public enum AudioSwitchingError: Error, Equatable, Sendable {
     case missingAudioObjectID(String)
     case unsupportedDirection(String)
     case coreAudioError(operation: String, status: Int32)
-    case profileMissingOutput(String)
     case storageFailed(String)
 
     public var message: String {
@@ -18,8 +17,6 @@ public enum AudioSwitchingError: Error, Equatable, Sendable {
             "\(name) does not support that route"
         case .coreAudioError(let operation, let status):
             "\(operation) failed (\(status))"
-        case .profileMissingOutput(let name):
-            "\(name) is missing"
         case .storageFailed(let reason):
             "Storage failed: \(reason)"
         }

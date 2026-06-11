@@ -22,20 +22,10 @@ public final class AudioProcessService: @unchecked Sendable {
                     selector: kAudioProcessPropertyBundleID,
                     scope: kAudioObjectPropertyScopeGlobal
                 ),
-                isRunningInput: boolProperty(
-                    objectID: processObjectID,
-                    selector: kAudioProcessPropertyIsRunningInput,
-                    scope: kAudioObjectPropertyScopeGlobal
-                ),
                 isRunningOutput: boolProperty(
                     objectID: processObjectID,
                     selector: kAudioProcessPropertyIsRunningOutput,
                     scope: kAudioObjectPropertyScopeGlobal
-                ),
-                outputDeviceObjectIDs: audioObjectIDArrayProperty(
-                    objectID: processObjectID,
-                    selector: kAudioProcessPropertyDevices,
-                    scope: kAudioDevicePropertyScopeOutput
                 )
             )
         }
@@ -136,35 +126,5 @@ public final class AudioProcessService: @unchecked Sendable {
         }
 
         return value.takeRetainedValue() as String
-    }
-
-    private func audioObjectIDArrayProperty(
-        objectID: AudioObjectID,
-        selector: AudioObjectPropertySelector,
-        scope: AudioObjectPropertyScope
-    ) -> [AudioObjectID] {
-        var address = AudioObjectPropertyAddress(
-            mSelector: selector,
-            mScope: scope,
-            mElement: kAudioObjectPropertyElementMain
-        )
-        guard AudioObjectHasProperty(objectID, &address) else {
-            return []
-        }
-
-        var dataSize: UInt32 = 0
-        var status = AudioObjectGetPropertyDataSize(objectID, &address, 0, nil, &dataSize)
-        guard status == noErr else {
-            return []
-        }
-
-        let count = Int(dataSize) / MemoryLayout<AudioObjectID>.size
-        guard count > 0 else {
-            return []
-        }
-
-        var values = [AudioObjectID](repeating: 0, count: count)
-        status = AudioObjectGetPropertyData(objectID, &address, 0, nil, &dataSize, &values)
-        return status == noErr ? values : []
     }
 }

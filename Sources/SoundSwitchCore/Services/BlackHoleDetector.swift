@@ -1,8 +1,6 @@
 import Foundation
 
 public enum BlackHoleDetector {
-    public static let canonicalName = "BlackHole 2ch"
-
     public static func isBlackHole(_ device: AudioDevice) -> Bool {
         let text = "\(device.name) \(device.uid)".lowercased()
         return text.contains("blackhole")

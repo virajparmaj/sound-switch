@@ -2,7 +2,6 @@ import SwiftUI
 
 enum NeonPalette {
     static let background = Color(hex: 0x050505)
-    static let panel = Color(hex: 0x0B0B10)
     static let card = Color(hex: 0x111118)
     static let cardRaised = Color(hex: 0x171720)
     static let foreground = Color(hex: 0xF6F3FF)
