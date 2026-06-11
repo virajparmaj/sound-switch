@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    name: Build, test, lint
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: swift --version
+
+      - name: Build
+        run: swift build --disable-index-store
+
+      - name: Test
+        run: swift test --disable-index-store
+
+      - name: Core checks
+        run: swift run --disable-index-store SoundSwitchCoreChecks
+
+      - name: Format lint
+        run: swift format lint --strict --configuration .swift-format --recursive Sources Checks Tests

@@ -40,14 +40,34 @@ Advanced:
 
 ```sh
 swift build --disable-index-store
-swift run --disable-index-store SoundSwitchCoreChecks
+swift test --disable-index-store                       # full Xcode toolchain
+swift run --disable-index-store SoundSwitchCoreChecks  # Command Line Tools only
 Scripts/build-app.sh
 ```
 
-The app bundle is generated at `dist/SoundSwitch.app`.
-The bundle script defaults to a debug build for fast local packaging with Command Line Tools. Use `CONFIGURATION=release Scripts/build-app.sh` when you want an optimized binary.
+`Scripts/build-app.sh` produces `dist/SoundSwitch.app`. It generates a placeholder icon
+(`Scripts/make-icon.swift`) and ad-hoc code-signs the bundle with the hardened runtime and
+`Resources/SoundSwitch.entitlements`. Ad-hoc signing needs no paid Apple Developer ID and runs
+locally; macOS prompts for audio-capture permission the first time experimental Movie Split Mode
+taps an app.
 
-The `Tests/` target uses XCTest and is intended for a full Xcode toolchain. On a Command Line Tools-only install, run `SoundSwitchCoreChecks` for local verification.
+The script defaults to a release build. Use `CONFIGURATION=debug Scripts/build-app.sh` for faster
+local packaging.
+
+The `Tests/` target uses XCTest and needs a full Xcode toolchain. On a Command Line Tools-only
+install, run `SoundSwitchCoreChecks` for local verification. CI (`.github/workflows/ci.yml`) runs
+the build, tests, checks, and `swift format` lint on every push and pull request.
+
+### Distribution
+
+A distributable, notarized build needs a paid Apple Developer ID (not configured in this repo):
+
+```sh
+SIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)" Scripts/build-app.sh
+ditto -c -k --keepParent dist/SoundSwitch.app dist/SoundSwitch.zip
+xcrun notarytool submit dist/SoundSwitch.zip --keychain-profile AC_PASSWORD --wait
+xcrun stapler staple dist/SoundSwitch.app
+```
 
 ## Scope
 

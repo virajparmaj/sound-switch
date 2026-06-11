@@ -5,3 +5,7 @@ DerivedData/
 dist/
 *.xcuserdata/
 *.xcworkspace/
+
+# Generated icon artifacts (produced by Scripts/make-icon.swift)
+Resources/AppIcon.icns
+Resources/AppIcon.iconset/
