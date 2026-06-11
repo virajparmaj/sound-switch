@@ -70,6 +70,23 @@ struct ProfilesView: View {
                 }
             }
         }
+        .confirmationDialog(
+            "Delete profile?",
+            isPresented: Binding(
+                get: { viewModel.pendingProfileDeletion != nil },
+                set: { presented in
+                    if !presented {
+                        viewModel.pendingProfileDeletion = nil
+                    }
+                }
+            ),
+            presenting: viewModel.pendingProfileDeletion
+        ) { profile in
+            Button("Delete \(profile.name)", role: .destructive) {
+                viewModel.deleteProfile(profile)
+            }
+            Button("Cancel", role: .cancel) {}
+        }
     }
 
     private func profileRow(_ profile: AudioProfile) -> some View {
@@ -90,6 +107,7 @@ struct ProfilesView: View {
                         .foregroundStyle(NeonPalette.green)
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("Save name")
             } else {
                 Button {
                     viewModel.applyProfile(profile)
@@ -118,15 +136,17 @@ struct ProfilesView: View {
                         .foregroundStyle(NeonPalette.cyan)
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("Rename profile")
 
                 Button {
-                    viewModel.deleteProfile(profile)
+                    viewModel.pendingProfileDeletion = profile
                 } label: {
                     Image(systemName: "trash")
                         .font(.system(size: 12, weight: .bold))
                         .foregroundStyle(NeonPalette.pink)
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("Delete profile")
             }
         }
         .padding(.horizontal, 10)

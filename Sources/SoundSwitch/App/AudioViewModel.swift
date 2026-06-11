@@ -1,6 +1,7 @@
 import AppKit
 import Combine
 import Foundation
+import ServiceManagement
 import SoundSwitchCore
 
 @MainActor
@@ -16,6 +17,12 @@ final class AudioViewModel: ObservableObject {
     @Published var showSettings = false
     @Published var editingProfileID: UUID?
     @Published var editingProfileName = ""
+    @Published var launchAtLogin = false
+    @Published var pendingProfileDeletion: AudioProfile?
+    @Published var showResetConfirmation = false
+
+    private var statusDismissalTask: Task<Void, Never>?
+    private static let statusDismissalDelay: Duration = .seconds(3)
 
     private let audioDeviceService: AudioDeviceService
     private let audioProcessService: AudioProcessService
@@ -34,6 +41,7 @@ final class AudioViewModel: ObservableObject {
         self.audioSwitchingService = audioSwitchingService
         self.profileStore = profileStore
 
+        launchAtLogin = SMAppService.mainApp.status == .enabled
         loadProfiles()
         refreshDevices()
         startAudioMonitoring()
@@ -116,6 +124,34 @@ final class AudioViewModel: ObservableObject {
             refreshDevices()
         } catch {
             setWarning(error.localizedDescription)
+        }
+    }
+
+    func setOutputVolume(_ value: Float) {
+        guard let output = currentOutput else {
+            return
+        }
+
+        do {
+            try audioDeviceService.setOutputVolume(output, value)
+            refreshDevices()
+        } catch {
+            setWarning(error.localizedDescription)
+        }
+    }
+
+    func setLaunchAtLogin(_ enabled: Bool) {
+        do {
+            if enabled {
+                try SMAppService.mainApp.register()
+            } else {
+                try SMAppService.mainApp.unregister()
+            }
+            launchAtLogin = enabled
+            setStatus(enabled ? "Launch at login on" : "Launch at login off")
+        } catch {
+            launchAtLogin = SMAppService.mainApp.status == .enabled
+            setWarning("Launch at login failed: \(error.localizedDescription)")
         }
     }
 
@@ -269,10 +305,24 @@ final class AudioViewModel: ObservableObject {
     private func setStatus(_ message: String) {
         statusMessage = message
         statusIsWarning = false
+        scheduleStatusDismissal()
     }
 
     private func setWarning(_ message: String) {
+        statusDismissalTask?.cancel()
+        statusDismissalTask = nil
         statusMessage = message
         statusIsWarning = true
+    }
+
+    private func scheduleStatusDismissal() {
+        statusDismissalTask?.cancel()
+        statusDismissalTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: AudioViewModel.statusDismissalDelay)
+            guard !Task.isCancelled else {
+                return
+            }
+            self?.statusMessage = nil
+        }
     }
 }

@@ -59,6 +59,41 @@ public final class AudioDeviceService: @unchecked Sendable {
         devices.first(where: \.isDefaultInput)
     }
 
+    /// Sets the main output volume (0...1) for a device, if it exposes a
+    /// settable virtual main volume. Throws `volumeUnsupported` for devices
+    /// (e.g. aggregate / virtual) that have no adjustable volume.
+    public func setOutputVolume(_ device: AudioDevice, _ value: Float) throws {
+        guard device.isAvailable else {
+            throw AudioSwitchingError.deviceUnavailable(device.name)
+        }
+
+        guard device.isOutput else {
+            throw AudioSwitchingError.unsupportedDirection(device.name)
+        }
+
+        guard let deviceID = device.audioObjectID else {
+            throw AudioSwitchingError.missingAudioObjectID(device.name)
+        }
+
+        var address = deviceAddress(
+            kAudioHardwareServiceDeviceProperty_VirtualMainVolume,
+            scope: kAudioDevicePropertyScopeOutput
+        )
+
+        var settable: DarwinBoolean = false
+        let settableStatus = AudioObjectIsPropertySettable(deviceID, &address, &settable)
+        guard settableStatus == noErr, settable.boolValue else {
+            throw AudioSwitchingError.volumeUnsupported(device.name)
+        }
+
+        var clamped = Float32(min(max(value, 0), 1))
+        let dataSize = UInt32(MemoryLayout<Float32>.size)
+        let status = AudioObjectSetPropertyData(deviceID, &address, 0, nil, dataSize, &clamped)
+        guard status == noErr else {
+            throw AudioSwitchingError.coreAudioError(operation: "Set volume", status: status)
+        }
+    }
+
     public func startMonitoring(onChange: @escaping @Sendable () -> Void) {
         stopMonitoring()
 

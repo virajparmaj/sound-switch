@@ -19,7 +19,7 @@ struct SettingsView: View {
                         .foregroundStyle(NeonPalette.muted)
                 }
 
-                settingRow(title: "Launch at login", value: "Placeholder", color: NeonPalette.yellow, disabled: true)
+                launchAtLoginRow
                 settingRow(title: "BlackHole", value: viewModel.blackHoleDetected ? "Detected" : "Not detected", color: viewModel.blackHoleDetected ? NeonPalette.purple : NeonPalette.yellow)
 
                 HStack(spacing: 8) {
@@ -28,7 +28,7 @@ struct SettingsView: View {
                     }
 
                     NeonButton(title: "Reset Profiles", systemImage: "trash.slash", accent: NeonPalette.yellow) {
-                        viewModel.resetProfiles()
+                        viewModel.showResetConfirmation = true
                     }
 
                     Spacer()
@@ -40,13 +40,41 @@ struct SettingsView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+        .confirmationDialog(
+            "Reset all profiles?",
+            isPresented: $viewModel.showResetConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("Reset all profiles", role: .destructive) {
+                viewModel.resetProfiles()
+            }
+            Button("Cancel", role: .cancel) {}
+        }
     }
 
-    private func settingRow(title: String, value: String, color: Color, disabled: Bool = false) -> some View {
+    private var launchAtLoginRow: some View {
+        HStack {
+            Text("Launch at login")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(NeonPalette.foreground)
+
+            Spacer()
+
+            Toggle("Launch at login", isOn: Binding(
+                get: { viewModel.launchAtLogin },
+                set: { viewModel.setLaunchAtLogin($0) }
+            ))
+            .labelsHidden()
+            .toggleStyle(.switch)
+            .tint(NeonPalette.green)
+        }
+    }
+
+    private func settingRow(title: String, value: String, color: Color) -> some View {
         HStack {
             Text(title)
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(disabled ? NeonPalette.muted : NeonPalette.foreground)
+                .foregroundStyle(NeonPalette.foreground)
 
             Spacer()
 

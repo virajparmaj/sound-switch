@@ -28,12 +28,12 @@ struct DeviceRow: View {
                         if device.isInput {
                             Text("IN")
                         }
+                        if device.isInput && device.isOutput {
+                            Text("·")
+                        }
                         if device.isOutput {
                             Text("OUT")
                         }
-                        Text(device.uid)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
                     }
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(NeonPalette.muted)
