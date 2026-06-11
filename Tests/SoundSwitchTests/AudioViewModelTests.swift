@@ -6,7 +6,7 @@ import XCTest
 
 @MainActor
 final class AudioViewModelTests: XCTestCase {
-    private var tempDirectory: URL!
+    nonisolated(unsafe) private var tempDirectory: URL!
 
     override func setUpWithError() throws {
         tempDirectory = FileManager.default.temporaryDirectory
