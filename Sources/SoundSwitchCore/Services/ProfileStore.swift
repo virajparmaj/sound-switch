@@ -1,5 +1,7 @@
 import Foundation
 
+// `@unchecked Sendable`: stored `FileManager` is not `Sendable`, but it is only
+// used for stateless, thread-safe file operations behind value-type inputs.
 public final class ProfileStore: @unchecked Sendable {
     public let profilesURL: URL
     private let fileManager: FileManager

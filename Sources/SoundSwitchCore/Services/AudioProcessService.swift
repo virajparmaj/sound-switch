@@ -1,7 +1,7 @@
 import CoreAudio
 import Foundation
 
-public final class AudioProcessService: @unchecked Sendable {
+public final class AudioProcessService: Sendable {
     private let systemObject = AudioObjectID(kAudioObjectSystemObject)
 
     public init() {}

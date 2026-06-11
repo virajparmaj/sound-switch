@@ -21,6 +21,7 @@ final class AudioViewModel: ObservableObject {
     private let audioProcessService: AudioProcessService
     private let audioSwitchingService: AudioSwitchingService
     private let profileStore: ProfileStore
+    private let refreshDebouncer = Debouncer(interval: .milliseconds(200))
 
     init(
         audioDeviceService: AudioDeviceService = AudioDeviceService(),
@@ -252,7 +253,9 @@ final class AudioViewModel: ObservableObject {
     private func startAudioMonitoring() {
         audioDeviceService.startMonitoring { [weak self] in
             Task { @MainActor in
-                self?.refreshDevices()
+                self?.refreshDebouncer.schedule { [weak self] in
+                    self?.refreshDevices()
+                }
             }
         }
     }

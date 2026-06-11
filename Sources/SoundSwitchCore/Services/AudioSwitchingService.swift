@@ -1,7 +1,7 @@
 import CoreAudio
 import Foundation
 
-public final class AudioSwitchingService: @unchecked Sendable {
+public final class AudioSwitchingService: Sendable {
     private let systemObject = AudioObjectID(kAudioObjectSystemObject)
 
     public init() {}

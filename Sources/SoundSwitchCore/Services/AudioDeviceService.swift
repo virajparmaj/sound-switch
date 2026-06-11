@@ -3,10 +3,13 @@ import CoreAudio
 import Dispatch
 import Foundation
 
+// `@unchecked Sendable` is justified: the only mutable state (`listenerBlocks`)
+// is guarded by `listenerLock`, and all CoreAudio handles are value types.
 public final class AudioDeviceService: @unchecked Sendable {
     private let knownDeviceStore: KnownDeviceStore
     private let systemObject = AudioObjectID(kAudioObjectSystemObject)
     private let callbackQueue = DispatchQueue(label: "SoundSwitch.CoreAudio.Callbacks")
+    private let listenerLock = NSLock()
     private var listenerBlocks: [(AudioObjectPropertySelector, AudioObjectPropertyListenerBlock)] = []
 
     public init(knownDeviceStore: KnownDeviceStore = KnownDeviceStore()) {
@@ -66,6 +69,7 @@ public final class AudioDeviceService: @unchecked Sendable {
             kAudioHardwarePropertyDefaultInputDevice
         ]
 
+        var registered: [(AudioObjectPropertySelector, AudioObjectPropertyListenerBlock)] = []
         for selector in selectors {
             var address = systemAddress(selector)
             let block: AudioObjectPropertyListenerBlock = { _, _ in
@@ -80,19 +84,27 @@ public final class AudioDeviceService: @unchecked Sendable {
             )
 
             if status == noErr {
-                listenerBlocks.append((selector, block))
+                registered.append((selector, block))
             } else {
                 SoundSwitchLogger.log("CoreAudio listener unavailable for \(selector): \(status)")
             }
         }
+
+        listenerLock.lock()
+        listenerBlocks = registered
+        listenerLock.unlock()
     }
 
     public func stopMonitoring() {
-        for (selector, block) in listenerBlocks {
+        listenerLock.lock()
+        let blocks = listenerBlocks
+        listenerBlocks.removeAll()
+        listenerLock.unlock()
+
+        for (selector, block) in blocks {
             var address = systemAddress(selector)
             AudioObjectRemovePropertyListenerBlock(systemObject, &address, callbackQueue, block)
         }
-        listenerBlocks.removeAll()
     }
 
     private func fetchConnectedDevices() throws -> [AudioDevice] {

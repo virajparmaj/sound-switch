@@ -39,5 +39,5 @@ let package = Package(
             dependencies: ["SoundSwitchCore"]
         )
     ],
-    swiftLanguageModes: [.v5]
+    swiftLanguageModes: [.v6]
 )
