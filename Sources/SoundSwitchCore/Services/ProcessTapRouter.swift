@@ -8,7 +8,7 @@ import Foundation
 ///
 /// This is a best-effort prototype: the real-time IO path is verified manually,
 /// and it carries latency / permission / AirPlay / protected-content caveats.
-public final class ProcessTapRouter: @unchecked Sendable {
+public final class ProcessTapRouter: ProcessTapRouting, @unchecked Sendable {
     private let lock = NSLock()
     private var tapID = AudioObjectID(kAudioObjectUnknown)
     private var aggregateID = AudioObjectID(kAudioObjectUnknown)
