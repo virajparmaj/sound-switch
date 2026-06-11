@@ -17,13 +17,17 @@ struct ExperimentalRoutingView: View {
                     NeonTag(text: "Not active", color: NeonPalette.yellow)
                 }
 
-                Text("Per-app routing is not currently active. macOS system output switching affects all apps. To route Chrome to TV while keeping other apps on Mac speakers, SoundSwitch needs a virtual audio routing backend such as BlackHole/Loopback or a custom driver.")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(NeonPalette.muted)
-                    .fixedSize(horizontal: false, vertical: true)
+                Text(
+                    "Per-app routing is not currently active. macOS system output switching affects all apps. To route Chrome to TV while keeping other apps on Mac speakers, SoundSwitch needs a virtual audio routing backend such as BlackHole/Loopback or a custom driver."
+                )
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(NeonPalette.muted)
+                .fixedSize(horizontal: false, vertical: true)
 
                 HStack(spacing: 7) {
-                    NeonTag(text: viewModel.movieSplitModeStatus, color: viewModel.virtualRoutingBackendDetected ? NeonPalette.purple : NeonPalette.yellow)
+                    NeonTag(
+                        text: viewModel.movieSplitModeStatus,
+                        color: viewModel.virtualRoutingBackendDetected ? NeonPalette.purple : NeonPalette.yellow)
                     NeonTag(text: "Process-level only", color: NeonPalette.cyan)
                 }
 

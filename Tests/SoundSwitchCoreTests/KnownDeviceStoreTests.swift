@@ -26,8 +26,10 @@ final class KnownDeviceStoreTests: XCTestCase {
         }
 
         let store = KnownDeviceStore(devicesURL: directory.appendingPathComponent("known-devices.json"))
-        let connected = makeDevice(name: "MacBook Speakers", uid: "spk", type: .builtIn, isDefaultOutput: true, volume: 0.4)
-        let sameIdentityDifferentVolume = makeDevice(name: "MacBook Speakers", uid: "spk", type: .builtIn, isDefaultOutput: false, volume: 0.9)
+        let connected = makeDevice(
+            name: "MacBook Speakers", uid: "spk", type: .builtIn, isDefaultOutput: true, volume: 0.4)
+        let sameIdentityDifferentVolume = makeDevice(
+            name: "MacBook Speakers", uid: "spk", type: .builtIn, isDefaultOutput: false, volume: 0.9)
 
         XCTAssertTrue(store.record([connected]), "First record should write")
         XCTAssertFalse(

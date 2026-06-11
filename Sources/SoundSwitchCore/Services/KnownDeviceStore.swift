@@ -16,7 +16,7 @@ public final class KnownDeviceStore: @unchecked Sendable {
 
     public func loadDevices() -> [AudioDevice] {
         guard fileManager.fileExists(atPath: devicesURL.path),
-              let data = try? Data(contentsOf: devicesURL)
+            let data = try? Data(contentsOf: devicesURL)
         else {
             return []
         }
@@ -64,10 +64,12 @@ public final class KnownDeviceStore: @unchecked Sendable {
     }
 
     public static func defaultDevicesURL(fileManager: FileManager = .default) -> URL {
-        let base = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+        let base =
+            fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Application Support")
 
-        return base
+        return
+            base
             .appendingPathComponent("SoundSwitch", isDirectory: true)
             .appendingPathComponent("known-devices.json")
     }

@@ -15,13 +15,15 @@ public enum AudioDeviceClassifier {
         if text.contains("blackhole")
             || text.contains("soundflower")
             || text.contains("loopback")
-            || text.contains("vb-cable") {
+            || text.contains("vb-cable")
+        {
             return .virtual
         }
 
         if text.contains("multi-output")
             || text.contains("multi output")
-            || text.contains("aggregate") {
+            || text.contains("aggregate")
+        {
             return .aggregate
         }
 
@@ -53,14 +55,16 @@ public enum AudioDeviceClassifier {
         if text.contains("headphone")
             || text.contains("earpods")
             || text.contains("earbud")
-            || text.contains("headset") {
+            || text.contains("headset")
+        {
             return .headphones
         }
 
         if text.contains("macbook")
             || text.contains("built-in")
             || text.contains("built in")
-            || text.contains("internal") {
+            || text.contains("internal")
+        {
             return .builtIn
         }
 

@@ -29,7 +29,8 @@ public final class AudioDeviceService: @unchecked Sendable {
         }
 
         let connectedIDs = Set(connectedDevices.map(\.id))
-        let offlineDevices = knownDeviceStore
+        let offlineDevices =
+            knownDeviceStore
             .loadDevices()
             .filter { !connectedIDs.contains($0.id) }
             .map { $0.asUnavailable() }
@@ -101,7 +102,7 @@ public final class AudioDeviceService: @unchecked Sendable {
             kAudioHardwarePropertyDevices,
             kAudioHardwarePropertyDefaultOutputDevice,
             kAudioHardwarePropertyDefaultSystemOutputDevice,
-            kAudioHardwarePropertyDefaultInputDevice
+            kAudioHardwarePropertyDefaultInputDevice,
         ]
 
         var registered: [(AudioObjectPropertySelector, AudioObjectPropertyListenerBlock)] = []

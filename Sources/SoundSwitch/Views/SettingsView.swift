@@ -20,7 +20,9 @@ struct SettingsView: View {
                 }
 
                 launchAtLoginRow
-                settingRow(title: "BlackHole", value: viewModel.blackHoleDetected ? "Detected" : "Not detected", color: viewModel.blackHoleDetected ? NeonPalette.purple : NeonPalette.yellow)
+                settingRow(
+                    title: "BlackHole", value: viewModel.blackHoleDetected ? "Detected" : "Not detected",
+                    color: viewModel.blackHoleDetected ? NeonPalette.purple : NeonPalette.yellow)
 
                 HStack(spacing: 8) {
                     NeonButton(title: "Refresh", systemImage: "arrow.clockwise", accent: NeonPalette.cyan) {
@@ -34,10 +36,12 @@ struct SettingsView: View {
                     Spacer()
                 }
 
-                Text("SoundSwitch is a local-only CoreAudio utility. Profiles are stored in Application Support as JSON.")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(NeonPalette.muted)
-                    .fixedSize(horizontal: false, vertical: true)
+                Text(
+                    "SoundSwitch is a local-only CoreAudio utility. Profiles are stored in Application Support as JSON."
+                )
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(NeonPalette.muted)
+                .fixedSize(horizontal: false, vertical: true)
             }
         }
         .confirmationDialog(
@@ -60,10 +64,13 @@ struct SettingsView: View {
 
             Spacer()
 
-            Toggle("Launch at login", isOn: Binding(
-                get: { viewModel.launchAtLogin },
-                set: { viewModel.setLaunchAtLogin($0) }
-            ))
+            Toggle(
+                "Launch at login",
+                isOn: Binding(
+                    get: { viewModel.launchAtLogin },
+                    set: { viewModel.setLaunchAtLogin($0) }
+                )
+            )
             .labelsHidden()
             .toggleStyle(.switch)
             .tint(NeonPalette.green)

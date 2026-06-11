@@ -48,7 +48,10 @@ struct DeviceRow: View {
             .background(rowBackground, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .stroke(isSelected ? NeonPalette.green.opacity(0.75) : accentColor.opacity(device.isAvailable ? 0.18 : 0.08), lineWidth: isSelected ? 1.1 : 0.7)
+                    .stroke(
+                        isSelected
+                            ? NeonPalette.green.opacity(0.75) : accentColor.opacity(device.isAvailable ? 0.18 : 0.08),
+                        lineWidth: isSelected ? 1.1 : 0.7)
             )
             .shadow(color: isSelected ? NeonPalette.green.opacity(0.18) : .clear, radius: 8)
             .contentShape(Rectangle())

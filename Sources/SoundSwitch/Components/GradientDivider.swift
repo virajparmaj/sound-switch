@@ -11,7 +11,7 @@ struct GradientDivider: View {
                         NeonPalette.yellow,
                         NeonPalette.green,
                         NeonPalette.cyan,
-                        NeonPalette.purple.opacity(0)
+                        NeonPalette.purple.opacity(0),
                     ],
                     startPoint: .leading,
                     endPoint: .trailing

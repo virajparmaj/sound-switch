@@ -5,8 +5,10 @@ import XCTest
 final class BlackHoleDetectorTests: XCTestCase {
     func testDetectsBlackHoleDevice() {
         let devices = [
-            AudioDevice(name: "MacBook Speakers", uid: "built-in", isInput: false, isOutput: true, deviceType: .builtIn),
-            AudioDevice(name: "BlackHole 2ch", uid: "blackhole-2ch", isInput: true, isOutput: true, deviceType: .virtual)
+            AudioDevice(
+                name: "MacBook Speakers", uid: "built-in", isInput: false, isOutput: true, deviceType: .builtIn),
+            AudioDevice(
+                name: "BlackHole 2ch", uid: "blackhole-2ch", isInput: true, isOutput: true, deviceType: .virtual),
         ]
 
         XCTAssertTrue(BlackHoleDetector.isInstalled(in: devices))

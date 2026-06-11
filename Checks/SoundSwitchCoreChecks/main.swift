@@ -43,11 +43,13 @@ func runChecks() throws {
         "BlackHole should classify as virtual"
     )
     try check(
-        AudioDeviceClassifier.classify(name: "Living Room", uid: "airplay", transportType: kAudioDeviceTransportTypeAirPlay) == .airplay,
+        AudioDeviceClassifier.classify(
+            name: "Living Room", uid: "airplay", transportType: kAudioDeviceTransportTypeAirPlay) == .airplay,
         "AirPlay transport should classify as AirPlay"
     )
     try check(
-        AudioDeviceClassifier.classify(name: "AirPods Pro", uid: "airpods", transportType: kAudioDeviceTransportTypeBluetooth) == .bluetooth,
+        AudioDeviceClassifier.classify(
+            name: "AirPods Pro", uid: "airpods", transportType: kAudioDeviceTransportTypeBluetooth) == .bluetooth,
         "Bluetooth transport should classify as Bluetooth"
     )
     try check(
@@ -57,7 +59,7 @@ func runChecks() throws {
 
     let blackHoleDevices = [
         makeDevice(name: "MacBook Speakers", uid: "built-in", isOutput: true, type: .builtIn),
-        makeDevice(name: "BlackHole 2ch", uid: "blackhole-2ch", isInput: true, isOutput: true, type: .virtual)
+        makeDevice(name: "BlackHole 2ch", uid: "blackhole-2ch", isInput: true, isOutput: true, type: .virtual),
     ]
     try check(BlackHoleDetector.isInstalled(in: blackHoleDevices), "BlackHole should be detected")
 
@@ -122,8 +124,11 @@ func runChecks() throws {
         .appendingPathComponent("Resources/Info.plist")
     let data = try Data(contentsOf: plistURL)
     let plist = try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]
-    try check(plist?["CFBundleIdentifier"] as? String == SoundSwitchConstants.bundleIdentifier, "Bundle identifier should match")
-    try check(plist?["CFBundleShortVersionString"] as? String == SoundSwitchConstants.version, "Bundle version should match")
+    try check(
+        plist?["CFBundleIdentifier"] as? String == SoundSwitchConstants.bundleIdentifier,
+        "Bundle identifier should match")
+    try check(
+        plist?["CFBundleShortVersionString"] as? String == SoundSwitchConstants.version, "Bundle version should match")
     try check(plist?["LSMinimumSystemVersion"] as? String == "15.0", "Minimum system version should be macOS 15")
     try check(plist?["LSUIElement"] as? Bool == true, "App should be dockless via LSUIElement")
 }

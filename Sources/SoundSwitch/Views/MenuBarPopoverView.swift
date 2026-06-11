@@ -97,10 +97,14 @@ struct MenuBarPopoverView: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
-        .background((viewModel.statusIsWarning ? NeonPalette.yellow : NeonPalette.green).opacity(0.08), in: RoundedRectangle(cornerRadius: 7))
+        .background(
+            (viewModel.statusIsWarning ? NeonPalette.yellow : NeonPalette.green).opacity(0.08),
+            in: RoundedRectangle(cornerRadius: 7)
+        )
         .overlay(
             RoundedRectangle(cornerRadius: 7)
-                .stroke((viewModel.statusIsWarning ? NeonPalette.yellow : NeonPalette.green).opacity(0.28), lineWidth: 0.7)
+                .stroke(
+                    (viewModel.statusIsWarning ? NeonPalette.yellow : NeonPalette.green).opacity(0.28), lineWidth: 0.7)
         )
     }
 

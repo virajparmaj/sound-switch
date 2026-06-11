@@ -21,7 +21,8 @@ public enum ProfileResolver {
         let inputs = available.filter(\.isInput)
 
         let inputExpected = profile.inputDeviceUID != nil || profile.inputDeviceName != nil
-        let input = inputExpected
+        let input =
+            inputExpected
             ? findDevice(uid: profile.inputDeviceUID, name: profile.inputDeviceName, devices: inputs)
             : nil
         let inputWarning = (inputExpected && input == nil) ? "Input device unavailable" : nil
@@ -35,7 +36,9 @@ public enum ProfileResolver {
             )
         }
 
-        if let fallback = findDevice(uid: profile.fallbackOutputDeviceUID, name: profile.fallbackOutputDeviceName, devices: outputs) {
+        if let fallback = findDevice(
+            uid: profile.fallbackOutputDeviceUID, name: profile.fallbackOutputDeviceName, devices: outputs)
+        {
             return ProfileResolution(
                 output: fallback,
                 input: input,
@@ -68,6 +71,8 @@ public enum ProfileResolver {
             return nil
         }
 
-        return devices.first { $0.name.compare(name, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame }
+        return devices.first {
+            $0.name.compare(name, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+        }
     }
 }

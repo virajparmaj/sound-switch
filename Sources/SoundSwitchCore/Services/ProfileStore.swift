@@ -67,10 +67,12 @@ public final class ProfileStore: @unchecked Sendable {
     }
 
     public static func defaultProfilesURL(fileManager: FileManager = .default) -> URL {
-        let base = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+        let base =
+            fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Application Support")
 
-        return base
+        return
+            base
             .appendingPathComponent("SoundSwitch", isDirectory: true)
             .appendingPathComponent("profiles.json")
     }

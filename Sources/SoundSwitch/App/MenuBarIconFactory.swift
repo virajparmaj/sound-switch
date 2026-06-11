@@ -5,7 +5,7 @@ enum MenuBarIconFactory {
         let symbolNames = [
             "point.3.connected.trianglepath.dotted",
             "waveform.path",
-            "speaker.wave.2.fill"
+            "speaker.wave.2.fill",
         ]
 
         let configuration = NSImage.SymbolConfiguration(pointSize: 16, weight: .semibold)
