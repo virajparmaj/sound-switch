@@ -20,6 +20,10 @@ final class AudioViewModel: ObservableObject {
     @Published var launchAtLogin = false
     @Published var pendingProfileDeletion: AudioProfile?
     @Published var showResetConfirmation = false
+    @Published var experimentalRoutingEnabled = false
+    @Published var splitModeTargetProcessID: Int32?
+    @Published var splitModeOutputID: String?
+    @Published private(set) var isSplitRoutingActive = false
 
     private var statusDismissalTask: Task<Void, Never>?
     private let statusDismissalDelay: Duration
@@ -28,6 +32,7 @@ final class AudioViewModel: ObservableObject {
     private let audioProcessService: any AudioProcessProviding
     private let audioSwitchingService: any AudioSwitching
     private let profileStore: ProfileStore
+    private let processTapRouter = ProcessTapRouter()
     private let refreshDebouncer = Debouncer(interval: .milliseconds(200))
 
     init(
@@ -260,7 +265,48 @@ final class AudioViewModel: ObservableObject {
         }
     }
 
+    func startSplitRouting() {
+        guard let targetProcessID = splitModeTargetProcessID else {
+            setWarning("Select an app to route")
+            return
+        }
+
+        let resolvedOutputID =
+            splitModeOutputID
+            ?? outputDevices.first { !$0.isDefaultOutput && $0.isAvailable }?.id
+        guard let outputID = resolvedOutputID else {
+            setWarning("Select an output device")
+            return
+        }
+
+        switch ProcessRoutePlanner.plan(
+            targetProcessID: targetProcessID,
+            outputDeviceID: outputID,
+            processes: activeAudioProcesses,
+            devices: devices
+        ) {
+        case .success(let plan):
+            do {
+                try processTapRouter.start(plan)
+                isSplitRoutingActive = true
+                setStatus("Routing \(plan.targetName) → \(plan.outputDeviceName)")
+            } catch {
+                isSplitRoutingActive = false
+                setWarning(error.localizedDescription)
+            }
+        case .failure(let error):
+            setWarning(error.localizedDescription)
+        }
+    }
+
+    func stopSplitRouting() {
+        processTapRouter.stop()
+        isSplitRoutingActive = false
+        setStatus("Split routing stopped")
+    }
+
     func quit() {
+        processTapRouter.stop()
         NSApplication.shared.terminate(nil)
     }
 
